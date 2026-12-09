@@ -12,6 +12,16 @@ import SiteSettingsPage from './pages/SiteSettingsPage'
 import MediaPage from './pages/MediaPage'
 import UsersPage from './pages/UsersPage'
 import AuditLogPage from './pages/AuditLogPage'
+import EnrollmentsPage from './pages/Enrollments/EnrollmentsPage'
+import ManualEvalPage from './pages/Evaluations/ManualEvalPage'
+import ReportsPage from './pages/Reports/ReportsPage'
+import SubjectsPage from './pages/SubjectManagement/SubjectsPage'
+import TypingPassagesPage from './pages/TypingTests/TypingPassagesPage'
+import QuestionListPage from './pages/QuestionBank/QuestionListPage'
+import QuestionEditorPage from './pages/QuestionBank/QuestionEditorPage'
+import QuestionBulkImportPage from './pages/QuestionBank/QuestionBulkImportPage'
+import TestListPage from './pages/TestBuilder/TestListPage'
+import TestBuilderPage from './pages/TestBuilder/TestBuilderPage'
 import NotFound from './pages/NotFound'
 
 /**
@@ -33,7 +43,17 @@ export default function AdminApp() {
           <Route path="settings" element={<SiteSettingsPage />} />
           <Route path="media" element={<MediaPage />} />
           <Route path="users" element={<UsersPage />} />
+          <Route path="enrollments" element={<EnrollmentsPage />} />
           <Route path="audit" element={<AuditLogPage />} />
+          <Route path="subjects" element={<SubjectsPage />} />
+          <Route path="questions" element={<QuestionListPage />} />
+          <Route path="questions/import" element={<QuestionBulkImportPage />} />
+          <Route path="questions/:id" element={<QuestionEditorPage />} />
+          <Route path="tests" element={<TestListPage />} />
+          <Route path="tests/:id" element={<TestBuilderPage />} />
+          <Route path="typing-passages" element={<TypingPassagesPage />} />
+          <Route path="evaluations" element={<ManualEvalPage />} />
+          <Route path="reports" element={<ReportsPage />} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>

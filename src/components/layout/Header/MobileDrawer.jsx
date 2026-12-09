@@ -1,5 +1,6 @@
 import { useAuth } from '@/context/auth/useAuth'
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { ArrowRight, ChevronDown, Circle, X } from 'lucide-react'
 import Logo from '@/components/common/Logo'
 import SmartLink from '@/components/common/SmartLink'
@@ -173,7 +174,10 @@ export default function MobileDrawer({ layout, navItems, onClose }) {
         <div className="grid shrink-0 grid-cols-2 gap-3 border-t border-slate-200 p-4">
           {/* "Admin panel" link hidden for now; the admin panel is still at /admin */}
           {isLoggedIn ? (
-            <button type="button" onClick={() => { logout(); onClose() }} className="rounded-md px-4 py-3 text-center text-sm font-semibold text-primary-800 ring-1 ring-inset ring-slate-300 hover:bg-primary-50">Logout</button>
+            <div className="flex gap-2">
+              <Link to="/student" onClick={onClose} className="flex-1 rounded-md bg-primary-50 px-3 py-3 text-center text-sm font-semibold text-primary-800 ring-1 ring-inset ring-primary-200 hover:bg-primary-100">Dashboard</Link>
+              <button type="button" onClick={() => { logout(); onClose() }} className="rounded-md px-3 py-3 text-center text-sm font-semibold text-slate-700 ring-1 ring-inset ring-slate-300 hover:bg-slate-50">Logout</button>
+            </div>
           ) : (
             <button type="button" onClick={() => { onClose(); openLogin() }} className="rounded-md px-4 py-3 text-center text-sm font-semibold text-primary-800 ring-1 ring-inset ring-slate-300 hover:bg-primary-50">{header?.loginLabel ?? 'Login'}</button>
           )}

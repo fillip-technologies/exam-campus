@@ -49,14 +49,25 @@ export default function FreeTestPage() {
                 </>
               )}
             </p>
-            <button
-              type="button"
-              disabled
-              className="mt-6 h-12 w-full cursor-not-allowed rounded-lg bg-slate-200 px-6 text-base font-bold text-slate-500 sm:w-auto"
-            >
-              Start test
-            </button>
-            <p className="mt-3 text-sm text-slate-500">The online test platform is not connected yet.</p>
+            {test.testId ? (
+              <Link
+                to={`/cbt/tests/${test.testId}/instructions`}
+                className="mt-6 inline-flex h-12 w-full items-center justify-center rounded-lg bg-accent-500 px-6 text-base font-bold text-primary-900 transition-colors hover:bg-accent-400 sm:w-auto"
+              >
+                Start test
+              </Link>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  disabled
+                  className="mt-6 h-12 w-full cursor-not-allowed rounded-lg bg-slate-200 px-6 text-base font-bold text-slate-500 sm:w-auto"
+                >
+                  Start test
+                </button>
+                <p className="mt-3 text-sm text-slate-500">This free test paper is coming soon.</p>
+              </>
+            )}
           </div>
         </>
       ) : (

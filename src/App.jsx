@@ -19,6 +19,25 @@ const FreeTestPage = lazy(() => import('@/pages/FreeTest/FreeTestPage'))
 
 // Admin panel: its own chunk, so visitors never download it.
 const AdminApp = lazy(() => import('@/admin/AdminApp'))
+// Dedicated fullscreen CBT examination engine
+const CbtInstructions = lazy(() => import('@/pages/CBT/Instructions'))
+const CbtExamPage = lazy(() => import('@/pages/CBT/ExamPage'))
+// Results, Solutions & Analytics
+const ScorecardPage = lazy(() => import('@/pages/Results/ScorecardPage'))
+const SolutionsPage = lazy(() => import('@/pages/Results/SolutionsPage'))
+const AnalyticsPage = lazy(() => import('@/pages/Results/AnalyticsPage'))
+// Student Dashboard
+const StudentLayout = lazy(() => import('@/pages/Student/StudentLayout'))
+const StudentOverviewPage = lazy(() => import('@/pages/Student/StudentOverviewPage'))
+const MySeriesPage = lazy(() => import('@/pages/Student/MySeriesPage'))
+const MyPassesPage = lazy(() => import('@/pages/Student/MyPassesPage'))
+const AvailableTestsPage = lazy(() => import('@/pages/Student/AvailableTestsPage'))
+const TestHistoryPage = lazy(() => import('@/pages/Student/TestHistoryPage'))
+const StudentAnalyticsPage = lazy(() => import('@/pages/Student/StudentAnalyticsPage'))
+const BookmarksPage = lazy(() => import('@/pages/Student/BookmarksPage'))
+const InvoicesPage = lazy(() => import('@/pages/Student/InvoicesPage'))
+const TypingListPage = lazy(() => import('@/pages/TypingTest/TypingListPage'))
+const TypingExamPage = lazy(() => import('@/pages/TypingTest/TypingExamPage'))
 // CMS pages pull in the markdown renderer: load it only when a /pages/* URL is opened.
 const CmsPage = lazy(() => import('@/pages/Page/CmsPage'))
 
@@ -49,6 +68,26 @@ export default function App() {
           </ErrorBoundary>
         }
       />
+      <Route
+        path="/cbt/tests/:testId/instructions"
+        element={
+          <ErrorBoundary>
+            <Suspense fallback={<PageLoader label="Loading instructions…" />}>
+              <CbtInstructions />
+            </Suspense>
+          </ErrorBoundary>
+        }
+      />
+      <Route
+        path="/cbt/attempts/:attemptId"
+        element={
+          <ErrorBoundary>
+            <Suspense fallback={<PageLoader label="Loading CBT engine…" />}>
+              <CbtExamPage />
+            </Suspense>
+          </ErrorBoundary>
+        }
+      />
       <Route element={<SiteLayout />}>
         <Route path="/" element={<HomePage />} />
         <Route path="/exams" element={<ExamDirectoryPage mode="exams" />} />
@@ -60,6 +99,56 @@ export default function App() {
         <Route path="/academic/:slug" element={<ClassDetailsPage />} />
         <Route path="/enroll/:slug" element={<EnrollPage />} />
         <Route path="/free-test/:slug" element={<FreeTestPage />} />
+        <Route
+          path="/results/:attemptId"
+          element={
+            <Suspense fallback={<PageLoader label="Loading scorecard…" />}>
+              <ScorecardPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/results/:attemptId/solutions"
+          element={
+            <Suspense fallback={<PageLoader label="Loading solutions…" />}>
+              <SolutionsPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/results/:attemptId/analytics"
+          element={
+            <Suspense fallback={<PageLoader label="Loading analytics…" />}>
+              <AnalyticsPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/student"
+          element={
+            <Suspense fallback={<PageLoader label="Loading Student Dashboard…" />}>
+              <StudentLayout />
+            </Suspense>
+          }
+        >
+          <Route index element={<StudentOverviewPage />} />
+          <Route path="test-series" element={<MySeriesPage />} />
+          <Route path="passes" element={<MyPassesPage />} />
+          <Route path="tests" element={<AvailableTestsPage />} />
+          <Route path="history" element={<TestHistoryPage />} />
+          <Route path="analytics" element={<StudentAnalyticsPage />} />
+          <Route path="bookmarks" element={<BookmarksPage />} />
+          <Route path="invoices" element={<InvoicesPage />} />
+          <Route path="typing" element={<TypingListPage />} />
+        </Route>
+        <Route
+          path="/typing/:passageId"
+          element={
+            <Suspense fallback={<PageLoader label="Loading typing test…" />}>
+              <TypingExamPage />
+            </Suspense>
+          }
+        />
         <Route
           path="/pages/:slug"
           element={

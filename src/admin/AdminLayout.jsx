@@ -8,8 +8,19 @@ import { resources } from './resources'
 /** Sidebar: resource groups from resources.jsx + the special pages, filtered by the user's role. */
 const special = {
   Site: [{ to: '/admin/settings', label: 'Brand & settings' }],
+  Catalog: [
+    { to: '/admin/subjects', label: 'Subjects & topics' },
+    { to: '/admin/questions', label: 'Question bank' },
+    { to: '/admin/tests', label: 'Tests & papers' },
+    { to: '/admin/typing-passages', label: 'Typing passages' },
+  ],
   Content: [{ to: '/admin/media', label: 'Media library' }],
-  Students: [{ to: '/admin/users', label: 'Users' }],
+  Students: [
+    { to: '/admin/users', label: 'Users' },
+    { to: '/admin/enrollments', label: 'Enrollments & orders' },
+    { to: '/admin/evaluations', label: 'Manual evaluations' },
+    { to: '/admin/reports', label: 'CBT reports & alerts' },
+  ],
   System: [{ to: '/admin/audit', label: 'Audit log', role: 'ADMIN' }],
 }
 const GROUPS = ['Site', 'Home page', 'Catalog', 'Content', 'Students', 'System']

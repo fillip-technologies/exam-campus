@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { ArrowRight, Award, CalendarDays, CircleHelp, Clock, Download, Eye, FileText, Languages } from 'lucide-react'
 import { formatDate, formatMinutes } from '@/lib/format'
 import { paperTitle, stageRank } from '@/lib/papers'
@@ -59,15 +60,24 @@ export default function PaperRow({ examName, paper: p }) {
               PDF
             </a>
           )}
-          {p.practiceUrl && (
-            <a
-              href={p.practiceUrl}
-              className="group inline-flex items-center justify-center gap-1.5 rounded-lg bg-accent-500 px-4 py-2 text-sm font-bold text-primary-900 transition-colors hover:bg-accent-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
-            >
-              Attempt Online
-              <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-            </a>
-          )}
+          {p.practiceUrl &&
+            (p.practiceUrl.startsWith('/') ? (
+              <Link
+                to={p.practiceUrl}
+                className="group inline-flex items-center justify-center gap-1.5 rounded-lg bg-accent-500 px-4 py-2 text-sm font-bold text-primary-900 transition-colors hover:bg-accent-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+              >
+                Attempt Online
+                <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+              </Link>
+            ) : (
+              <a
+                href={p.practiceUrl}
+                className="group inline-flex items-center justify-center gap-1.5 rounded-lg bg-accent-500 px-4 py-2 text-sm font-bold text-primary-900 transition-colors hover:bg-accent-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+              >
+                Attempt Online
+                <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+              </a>
+            ))}
         </div>
       )}
     </li>

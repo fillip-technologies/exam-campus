@@ -8,6 +8,7 @@ import { hasRole } from '@/services/authService'
 import { adminApi, useAdminMutation, useAdminRow } from '../api'
 import { FieldInput } from '../components/fields'
 import ResourceTable from '../components/ResourceTable'
+import SeriesTestsPanel from './TestBuilder/SeriesTestsPanel'
 import { getResource } from '../resources'
 import { slugify, toFormValues, toPayload, validate } from '../formValues'
 import { Button, Card, ErrorBox, formatDateTime, Modal, PageHeader, Spinner, StatusBadge, useConfirm, useToast } from '../ui'
@@ -206,7 +207,7 @@ export default function ResourceEditPage() {
 
   const current = row.data
   const children = isNew ? [] : (r.children ?? []).filter((c) => !c.showIf || c.showIf(current))
-  const activeChild = children.find((c) => c.resource + c.fk === tab)
+  const activeChild = children.find((c) => (c.key ?? c.resource + c.fk) === tab)
   const status = current?.status
   const title = isNew ? `New ${r.singular.toLowerCase()}` : r.title(current)
   const visibleFields = fields.filter((f) => !f.showIf || f.showIf(values))
@@ -272,7 +273,7 @@ export default function ResourceEditPage() {
 
       {children.length > 0 && (
         <div role="tablist" aria-label="Sections" className="mb-4 flex gap-1 overflow-x-auto border-b border-slate-200">
-          {[{ key: 'details', label: 'Details' }, ...children.map((c) => ({ key: c.resource + c.fk, label: c.label }))].map((t) => (
+          {[{ key: 'details', label: 'Details' }, ...children.map((c) => ({ key: c.key ?? c.resource + c.fk, label: c.label }))].map((t) => (
             <button
               key={t.key}
               role="tab"
@@ -296,7 +297,11 @@ export default function ResourceEditPage() {
 
       {activeChild ? (
         <Card bodyClass="p-4">
-          <ResourceTable key={activeChild.resource + activeChild.fk} resourceKey={activeChild.resource} fixed={{ [activeChild.fk]: id }} preset={activeChild.preset} compact />
+          {activeChild.customPanel === 'SeriesTestsPanel' ? (
+            <SeriesTestsPanel seriesId={id} series={current} />
+          ) : (
+            <ResourceTable key={activeChild.resource + activeChild.fk} resourceKey={activeChild.resource} fixed={{ [activeChild.fk]: id }} preset={activeChild.preset} compact />
+          )}
         </Card>
       ) : (
         <form onSubmit={onSubmit} noValidate className="space-y-4">

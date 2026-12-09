@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '@/context/auth/useAuth'
-import { ArrowRight, Menu, Search, X } from 'lucide-react'
+import { ArrowRight, Bell, Menu, Search, X } from 'lucide-react'
+import { useMarkAllNotificationsRead, useMarkNotificationRead, useStudentNotifications } from '@/api/student'
 import AnnouncementBar from './AnnouncementBar'
 import Logo from '@/components/common/Logo'
 import NavItem from './NavItem'
@@ -28,6 +29,11 @@ export default function Header() {
   const activeId = navItems.find((n) => n.activePathPrefix && pathname.startsWith(n.activePathPrefix))?.id ?? null
   const [searchOpen, setSearchOpen] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [notifOpen, setNotifOpen] = useState(false)
+  const notificationsQuery = useStudentNotifications(isLoggedIn)
+  const markRead = useMarkNotificationRead()
+  const markAllRead = useMarkAllNotificationsRead()
+  const unreadCount = notificationsQuery.data?.unreadCount ?? 0
   const [scrolled, setScrolled] = useState(false)
   const headerRef = useRef(null)
   const closeTimer = useRef()
@@ -50,6 +56,7 @@ export default function Header() {
       if (headerRef.current && !headerRef.current.contains(e.target)) {
         setOpenId(null)
         setSearchOpen(false)
+        setNotifOpen(false)
       }
     }
     document.addEventListener('keydown', onKey)
@@ -151,7 +158,62 @@ export default function Header() {
             </button>
             {isLoggedIn ? (
               <div className="hidden items-center gap-2 sm:flex">
-                {/* Admin link and "Hi, <name>" hidden for now; the admin panel is still at /admin */}
+                <div className="relative">
+                  <button
+                    type="button"
+                    aria-label="Notifications"
+                    onClick={() => setNotifOpen((o) => !o)}
+                    className="relative grid size-9 place-items-center rounded-full text-slate-600 ring-1 ring-inset ring-slate-200 hover:bg-primary-50 hover:text-primary-800"
+                  >
+                    <Bell className="size-4" aria-hidden="true" />
+                    {unreadCount > 0 && (
+                      <span className="absolute -right-1 -top-1 grid min-w-4 place-items-center rounded-full bg-rose-600 px-1 text-[0.625rem] font-bold text-white">
+                        {unreadCount > 9 ? '9+' : unreadCount}
+                      </span>
+                    )}
+                  </button>
+                  {notifOpen && (
+                    <div className="absolute right-0 top-11 z-50 w-80 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
+                      <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2.5">
+                        <span className="text-xs font-bold uppercase tracking-wide text-ink">Notifications</span>
+                        {unreadCount > 0 && (
+                          <button type="button" onClick={() => markAllRead.mutate()} className="text-xs font-semibold text-primary-700 hover:underline">
+                            Mark all read
+                          </button>
+                        )}
+                      </div>
+                      <div className="max-h-80 divide-y divide-slate-100 overflow-y-auto">
+                        {(notificationsQuery.data?.items ?? []).slice(0, 10).map((n) => (
+                          <Link
+                            key={n.id}
+                            to={n.linkUrl || '/student'}
+                            onClick={() => {
+                              if (!n.readAt) markRead.mutate(n.id)
+                              setNotifOpen(false)
+                            }}
+                            className={`block px-4 py-3 text-xs hover:bg-slate-50 ${!n.readAt ? 'bg-primary-50/40' : ''}`}
+                          >
+                            <div className="font-semibold text-ink">{n.title}</div>
+                            <div className="mt-0.5 line-clamp-2 text-slate-500">{n.body}</div>
+                          </Link>
+                        ))}
+                        {!(notificationsQuery.data?.items?.length > 0) && (
+                          <p className="px-4 py-6 text-center text-xs text-slate-500">No notifications yet.</p>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+                <Link
+                  to="/student"
+                  className={`whitespace-nowrap rounded-md px-3 py-2 text-sm font-semibold ring-1 ring-inset transition-colors focus-visible:outline-2 focus-visible:outline-accent-600 ${
+                    pathname.startsWith('/student')
+                      ? 'bg-primary-50 text-primary-800 ring-primary-200'
+                      : 'text-primary-800 ring-slate-300 hover:bg-primary-50'
+                  }`}
+                >
+                  My Dashboard
+                </Link>
                 <button
                   type="button"
                   onClick={logout}
