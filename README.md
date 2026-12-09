@@ -1,0 +1,162 @@
+# ExamCampus
+
+Test series and online practice platform for government, competitive and school exams.
+Built with React 19, Vite and Tailwind CSS v4. Icons from `lucide-react`, data fetching with TanStack Query.
+
+This repository is the **public website and the admin panel** (`/admin`). All content comes from the ExamCampus API
+(`exam-campus-backend`, a separate repository and host), so the site has no content of its own: everything a visitor
+sees is edited in the admin panel.
+
+## Getting started
+
+The API must be running first (see `exam-campus-backend/README.md`).
+
+```bash
+cp .env.example .env.local   # VITE_API_URL: where the ExamCampus API runs (default http://localhost:4000)
+npm install
+npm run dev      # dev server at http://localhost:5173
+npm run build    # production build into dist/
+npm run preview  # preview the production build
+npm run lint     # oxlint
+```
+
+Admin panel: open `/admin` and log in with a staff account. The first one is created in the backend repo with
+`npm run admin:create -- --name "Your Name" --identifier you@example.com`.
+
+## Environment
+
+| Variable | Used for |
+|---|---|
+| `VITE_API_URL` | Base URL of the API, without `/api/v1` (e.g. `https://api.examcampus.in`). Read at **build time**. |
+
+## Deployment
+
+- Build with `VITE_API_URL` set to the production API, then serve `dist/` from any static host or CDN.
+- It is a single-page app: the host must answer unknown paths (`/exams/sbi-po`, `/admin/...`) with `index.html`.
+- The API must list this site's origin in its `CORS_ORIGINS`. Host the API on a subdomain of the site
+  (`api.examcampus.in` next to `examcampus.in`) so the login cookie stays same-site.
+
+## Project structure
+
+```
+exam-campus-frontend/
+├── public/                     Static files served as-is
+│   ├── favicon.png
+│   └── images/                 Bundled images (brand, exam-logos, posters, students). New uploads go to
+│                               Cloudinary through the admin media library instead.
+├── src/
+│   ├── main.jsx                Entry point (router, query client, auth provider)
+│   ├── App.jsx                 Routes; /admin and /pages/* are lazy-loaded
+│   ├── api/
+│   │   ├── client.js           fetch wrapper: tokens, refresh, ApiError
+│   │   ├── queryClient.js      TanStack Query defaults
+│   │   └── public.js           Hooks for the public API (useLayout, useHome, useExam, ...)
+│   ├── admin/                  Admin panel (own chunk, never loaded by visitors)
+│   │   ├── AdminApp.jsx        Routes + staff guard
+│   │   ├── AdminLayout.jsx     Sidebar (filtered by role)
+│   │   ├── resources.jsx       Definition of every admin resource: fields, columns, filters, child tabs
+│   │   ├── formValues.js       API row <-> form values
+│   │   ├── api.js, ui.jsx      Admin API hooks; small UI kit (buttons, modal, confirm, toasts)
+│   │   ├── components/         Field inputs (link, media, icon pickers ...), ResourceTable, MediaLibrary
+│   │   └── pages/              Dashboard, list / edit pages, settings, media, users, waitlist, audit log
+│   ├── layouts/
+│   │   └── MainLayout.jsx      Skip link, header, <main>, footer, login popup
+│   ├── pages/
+│   │   ├── Home/
+│   │   │   ├── HomePage.jsx    Renders the API's home sections in order (type -> component registry)
+│   │   │   └── sections/       Hero, WhyExamCampus, ExamCategories, TestPass, FreeTests,
+│   │   │                       ExamExperience, MobileApp, Faq, FinalCta, RichText
+│   │   ├── ExamDetails/        Exam hub (/exams/:slug) and its section components
+│   │   ├── ClassDetails/       Academic class hub (/academic/:slug)
+│   │   ├── Enroll/             /enroll/:slug (login required; payment comes in phase 2)
+│   │   ├── FreeTest/           /free-test/:slug (login required)
+│   │   ├── Page/               CMS pages (/pages/:slug, markdown)
+│   │   └── NotFound/
+│   ├── components/
+│   │   ├── layout/             Site chrome: Header (mega menus, drawer, search), Footer
+│   │   ├── hub/                Pieces shared by the exam and class hubs
+│   │   ├── auth/               Login / sign-up popup
+│   │   └── common/             Reusable pieces (SmartLink, LoadState, ErrorBoundary, CourseCard, ExamLogo ...)
+│   ├── context/auth/           AuthProvider + useAuth
+│   ├── services/authService.js Calls /api/v1/auth/*
+│   ├── lib/                    Helpers: icons (CMS icon registry), format, slugify
+│   ├── styles/index.css        Tailwind import and design tokens (@theme)
+│   └── data/                   Old static content. Not used by the app; only read by the backend seed.
+├── index.html
+├── vite.config.js              Includes the `@` -> `src` alias
+└── jsconfig.json               Editor support for the `@` alias
+```
+
+## Conventions
+
+- **Imports:** use the `@/` alias for anything outside the current folder
+  (`import ExamLogo from '@/components/common/ExamLogo'`). Use `./` only for files in the same folder.
+- **Content lives in the database:** components read the API through the hooks in `src/api/public.js`; they never
+  hard-code copy, prices or lists. `src/data/*` is kept only because the backend seed imports it; do not add
+  content there.
+- **Links from the CMS:** render API `href`s with `components/common/SmartLink`. `null` means the target is not
+  published yet, so it renders as plain text instead of a link that would 404.
+- **Icons from the CMS:** the API sends a lucide name (`"Landmark"`); `src/lib/icons.js` maps it. Add an icon there
+  to make it available on the site and in the admin icon picker.
+- **Page states:** use `pageState(query)` from `components/common/LoadState` for loading, 404 (including slug
+  redirects) and errors on pages that load data.
+- **Sections vs components:** a component used by one homepage section lives inside that section's folder.
+  Once two places need it, move it to `components/common/`.
+- **Colors:** use the design tokens from `src/styles/index.css` (`primary-*`, `accent-*`, `sun-*`, `surface`, `ink`);
+  do not hard-code hex values in components.
+- **Naming:** components are `PascalCase.jsx`; helpers are `camelCase.js`.
+
+## API client
+
+- `src/api/client.js` keeps the access token in memory; the refresh token is an httpOnly cookie set by the API.
+  A 401 triggers one refresh (shared by all callers and serialised across tabs), then the request is retried once.
+- Errors are thrown as `ApiError { status, message, issues, fieldErrors, redirect }`. Forms show `fieldErrors`
+  next to the matching inputs.
+- Public responses are cached by the API for 60 s and by TanStack Query for 60 s; admin saves clear both.
+
+## Home page
+
+The home page shows the sections from `GET /public/home`, in the order and visibility set in
+**Admin → Home page → Home sections**. Each section's copy, buttons (section items) and settings come from there.
+
+To add a new kind of section:
+
+1. Create `src/pages/Home/sections/<Name>/<Name>.jsx`; it receives `{ section }`
+   (`title`, `subtitle`, `body`, `items`, `ctas`, `config`, `data`).
+2. Add it to the `registry` in `src/pages/Home/HomePage.jsx` under its section `type`.
+3. Add the type in the backend (`HomeSection.type`) and, if it has settings, in `HOME_CONFIG_FIELDS`
+   (`src/admin/resources.jsx`).
+
+## Exam and class hub pages (/exams/:slug, /academic/:slug)
+
+Every hub page is rendered by the same components from `GET /public/exams/:slug` or `/public/classes/:slug`.
+To launch one: create the exam (or class) in the admin panel, fill its tabs (quick info, dates, pattern, syllabus,
+test series ...) and press **Publish**. "Coming soon" exams are listed in menus without a link. Leave values empty
+for anything not officially announced (the UI shows "To Be Announced" or hides the item). Renaming a slug keeps the
+old URL working (the API answers with a redirect).
+
+## Admin panel
+
+- **Access:** staff log in with the normal account system. The role decides what they can open:
+  `SUPPORT` (users, messages, waitlist; reads content) < `EDITOR` (all content) < `ADMIN` (+ settings, pass,
+  students) < `SUPER_ADMIN` (+ staff accounts). The API checks every request again.
+- **Generic screens:** `src/admin/resources.jsx` describes every resource (fields, list columns, filters and child
+  tabs such as exam → dates / pattern / syllabus). The list and edit pages are built from it, so a new column on the
+  backend usually means one new field line there.
+- **Every list:** search, filters, drag-to-reorder (for ordered content), publish / archive, delete.
+  **Every edit page:** History to restore an earlier version.
+- **Special pages:** brand & settings, media library (uploads to Cloudinary), users and staff roles, app waitlist
+  (CSV export), audit log (with restore of deleted items).
+
+## Login and enrollment
+
+- **Gate:** every "Enroll Now" button uses `components/common/EnrollButton`. A logged-in user goes straight to
+  `/enroll/:slug`; anyone else sees the login popup first and continues to the same page right after logging in.
+  For any other action that needs a login, use `useAuth().requireAuth(action, reason)`.
+- **State:** `context/auth/` (`AuthProvider`, `useAuth`). The popup is `components/auth/LoginModal.jsx`.
+- **Backend:** `services/authService.js` calls `/api/v1/auth/*` (password login, sign-up, one-time code login,
+  forgot password). The session is restored on page load from the refresh cookie (`useAuth().ready`).
+  Passwords need at least 8 characters. Until an SMS / email provider is set up, one-time codes are printed in the
+  API log.
+- **Payment:** `/enroll/:slug` shows the order summary; the payment button is a disabled placeholder until the
+  payment gateway is connected (phase 2).
