@@ -272,7 +272,7 @@ export default function ResourceEditPage() {
       )}
 
       {children.length > 0 && (
-        <div role="tablist" aria-label="Sections" className="mb-4 flex gap-1 overflow-x-auto border-b border-slate-200">
+        <div role="tablist" aria-label="Sections" className="mb-4 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-slate-200">
           {[{ key: 'details', label: 'Details' }, ...children.map((c) => ({ key: c.key ?? c.resource + c.fk, label: c.label }))].map((t) => (
             <button
               key={t.key}

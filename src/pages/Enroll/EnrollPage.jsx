@@ -183,6 +183,10 @@ export default function EnrollPage() {
           ondismiss: () => setCheckoutError('Payment window was closed before completion.'),
         },
       })
+      rzp.on?.('payment.failed', (resp) => {
+        const desc = resp?.error?.description || resp?.error?.reason || 'Payment failed at Razorpay gateway.'
+        setCheckoutError(desc)
+      })
       rzp.open()
     } catch (err) {
       setCheckoutError(err?.message ?? 'Could not start payment checkout.')

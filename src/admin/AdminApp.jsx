@@ -9,6 +9,7 @@ import LoginPage from './pages/LoginPage'
 import ResourceListPage from './pages/ResourceListPage'
 import ResourceEditPage from './pages/ResourceEditPage'
 import SiteSettingsPage from './pages/SiteSettingsPage'
+import PaymentSettingsPage from './pages/PaymentSettingsPage'
 import MediaPage from './pages/MediaPage'
 import UsersPage from './pages/UsersPage'
 import AuditLogPage from './pages/AuditLogPage'
@@ -41,6 +42,7 @@ export default function AdminApp() {
           <Route path="r/:resource" element={<ResourceListPage />} />
           <Route path="r/:resource/:id" element={<ResourceEditPage />} />
           <Route path="settings" element={<SiteSettingsPage />} />
+          <Route path="payment-settings" element={<PaymentSettingsPage />} />
           <Route path="media" element={<MediaPage />} />
           <Route path="users" element={<UsersPage />} />
           <Route path="enrollments" element={<EnrollmentsPage />} />

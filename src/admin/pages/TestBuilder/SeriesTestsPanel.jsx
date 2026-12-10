@@ -1,21 +1,58 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowDown, ArrowUp, Copy, ExternalLink, Plus, Send, Archive } from 'lucide-react'
+import { Archive, ArrowDown, ArrowUp, Copy, ExternalLink, Link2, Plus, Search, Send, Unlink } from 'lucide-react'
 import { tbApi, useTbMutation, useTestsList } from '../../api/testBuilder'
 import { Badge, Button, Empty, ErrorBox, Spinner, StatusBadge, inputCls, useToast } from '../../ui'
 
 const TEST_KINDS = ['FULL_LENGTH', 'SECTIONAL', 'SUBJECT', 'CHAPTER', 'TOPIC', 'PYQ', 'MINI_MOCK', 'DAILY_PRACTICE', 'WEEKLY', 'FREE', 'CUSTOM', 'TYPING']
 
+const LANG_NAME_TO_CODE = {
+  en: 'en',
+  english: 'en',
+  hi: 'hi',
+  hindi: 'hi',
+  bn: 'bn',
+  bengali: 'bn',
+  te: 'te',
+  telugu: 'te',
+  ta: 'ta',
+  tamil: 'ta',
+  mr: 'mr',
+  marathi: 'mr',
+  gu: 'gu',
+  gujarati: 'gu',
+  kn: 'kn',
+  kannada: 'kn',
+  ml: 'ml',
+  malayalam: 'ml',
+  pa: 'pa',
+  punjabi: 'pa',
+  or: 'or',
+  odia: 'or',
+  ur: 'ur',
+  urdu: 'ur',
+}
+
+function toLangCodes(langs) {
+  if (!Array.isArray(langs) || langs.length === 0) return ['en', 'hi']
+  const mapped = [...new Set(langs.map((l) => LANG_NAME_TO_CODE[String(l).trim().toLowerCase()]).filter(Boolean))]
+  return mapped.length ? mapped : ['en', 'hi']
+}
+
 /**
  * Embedded inside the existing TestSeries edit page ("Tests" tab).
- * Lets admins add, reorder, duplicate, publish/archive, and configure tests for a series.
+ * Lets admins create new tests, search & link existing test papers, reorder, duplicate, publish/archive, or unlink tests.
  */
 export default function SeriesTestsPanel({ seriesId, series }) {
   const navigate = useNavigate()
   const toast = useToast()
   const list = useTestsList({ seriesId, pageSize: 200 })
   const [quickTitle, setQuickTitle] = useState('')
-  const [quickKind, setQuickKind] = useState('FULL_LENGTH')
+  const [quickKind, setQuickKind] = useState(series?.subjectId && !series?.examId ? 'SUBJECT' : 'FULL_LENGTH')
+
+  const [existingQuery, setExistingQuery] = useState('')
+  const [onlyUnassigned, setOnlyUnassigned] = useState(false)
+  const existingList = useTestsList({ q: existingQuery.trim() || undefined, pageSize: 50 })
 
   const create = useTbMutation(
     () =>
@@ -24,22 +61,34 @@ export default function SeriesTestsPanel({ seriesId, series }) {
         examId: series?.examId ?? null,
         title: quickTitle.trim(),
         kind: quickKind,
-        language: series?.languages?.length ? series.languages : ['en', 'hi'],
+        language: toLangCodes(series?.languages),
         durationMinutes: 60,
         totalMarks: 100,
+        shuffleQuestions: true,
+        shuffleOptions: true,
         attemptLimit: series?.defaultAttemptLimit ?? null,
         resultPolicy: series?.defaultResultPolicy ?? 'IMMEDIATE',
         solutionPolicy: series?.defaultSolutionPolicy ?? 'IMMEDIATE',
       }),
     {
       onSuccess: (created) => {
-        toast('Test added to series')
+        toast('Test created & added to series')
         setQuickTitle('')
         navigate(`/admin/tests/${created.id}?back=${encodeURIComponent(`/admin/r/series/${seriesId}?tab=tests`)}`)
       },
       onError: (err) => toast(err?.message ?? 'Could not create test', 'error'),
     },
   )
+
+  const attachExisting = useTbMutation((testId) => tbApi.updateTest(testId, { seriesId }), {
+    onSuccess: () => toast('Existing test linked to this series'),
+    onError: (err) => toast(err?.message ?? 'Could not link existing test', 'error'),
+  })
+
+  const detachTest = useTbMutation((testId) => tbApi.updateTest(testId, { seriesId: null }), {
+    onSuccess: () => toast('Test removed from this series'),
+    onError: (err) => toast(err?.message ?? 'Could not remove test from series', 'error'),
+  })
 
   const duplicate = useTbMutation((id) => tbApi.duplicateTest(id), { onSuccess: () => toast('Test duplicated') })
   const reorder = useTbMutation((ids) => tbApi.reorderTests(ids), { onSuccess: () => toast('Order updated') })
@@ -50,6 +99,11 @@ export default function SeriesTestsPanel({ seriesId, series }) {
   const archive = useTbMutation((id) => tbApi.archiveTest(id), { onSuccess: () => toast('Test archived') })
 
   const items = list.data?.items ?? []
+  const existingCandidates = (existingList.data?.items ?? []).filter((t) => {
+    if (t.seriesId === seriesId) return false
+    if (onlyUnassigned && t.seriesId) return false
+    return true
+  })
 
   const move = (idx, delta) => {
     const next = [...items]
@@ -59,9 +113,10 @@ export default function SeriesTestsPanel({ seriesId, series }) {
 
   return (
     <div className="space-y-4">
+      {/* Option 1: Create Brand New Test & Open Builder */}
       <div className="flex flex-wrap items-end gap-2 rounded-md border border-slate-200 bg-slate-50 p-3">
         <div className="min-w-56 flex-1">
-          <label className="mb-1 block text-xs font-semibold text-ink">Add Test to this Series</label>
+          <label className="mb-1 block text-xs font-semibold text-ink">Create New Test in this Series</label>
           <input value={quickTitle} onChange={(e) => setQuickTitle(e.target.value)} placeholder="e.g. SSC CGL Tier-1 Full Mock #1" className={inputCls} />
         </div>
         <div className="w-44">
@@ -75,16 +130,87 @@ export default function SeriesTestsPanel({ seriesId, series }) {
           </select>
         </div>
         <Button variant="primary" icon={Plus} busy={create.isPending} disabled={!quickTitle.trim()} onClick={() => create.mutate()}>
-          Create & Build
+          Create &amp; Build
         </Button>
       </div>
 
+      {/* Option 2: Search & Attach Existing Tests from "Tests & Exam Papers" */}
+      <div className="space-y-2.5 rounded-md border border-slate-200 bg-white p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="text-xs font-bold text-ink">Search &amp; Add Existing Test Paper</p>
+            <p className="text-[11px] text-slate-500">Pick any test already created in Tests &amp; Exam Papers to include it in this series.</p>
+          </div>
+          <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-slate-600">
+            <input type="checkbox" checked={onlyUnassigned} onChange={(e) => setOnlyUnassigned(e.target.checked)} className="size-3.5 accent-primary-600" />
+            Unassigned only
+          </label>
+        </div>
+
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-2.5 size-4 text-slate-400" />
+          <input
+            type="search"
+            value={existingQuery}
+            onChange={(e) => setExistingQuery(e.target.value)}
+            placeholder="Search existing tests by title (e.g. MY SSC CGL Tier-I Mock Test)…"
+            className={`${inputCls} pl-9`}
+          />
+        </div>
+
+        {existingList.isPending ? (
+          <p className="py-2 text-xs text-slate-500">Loading existing tests…</p>
+        ) : existingList.isError ? (
+          <ErrorBox error={existingList.error} />
+        ) : existingCandidates.length === 0 ? (
+          <p className="rounded bg-slate-50 px-3 py-2 text-xs text-slate-500">
+            {existingQuery.trim() ? 'No matching test papers found outside this series.' : 'All matching tests are already in this series.'}
+          </p>
+        ) : (
+          <ul className="max-h-56 divide-y divide-slate-100 overflow-y-auto rounded border border-slate-200">
+            {existingCandidates.map((t) => (
+              <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs hover:bg-slate-50">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-semibold text-ink">
+                    {t.title}
+                    {t.isFree && (
+                      <span className="ml-1.5">
+                        <Badge tone="PUBLISHED">FREE</Badge>
+                      </span>
+                    )}
+                  </p>
+                  <p className="truncate text-[11px] text-slate-500">
+                    {t.series?.title ? `Currently in: ${t.series.title}` : t.exam?.name ? `Exam: ${t.exam.name}` : 'Standalone'} · {t.kind.replace('_', ' ')} · {t._count?.questions ?? 0} Qs · {t.durationMinutes}m
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <StatusBadge status={t.status} />
+                  <Button
+                    size="sm"
+                    icon={Link2}
+                    busy={attachExisting.isPending && attachExisting.variables === t.id}
+                    onClick={() => attachExisting.mutate(t.id)}
+                  >
+                    Add to Series
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {(create.error || attachExisting.error || detachTest.error || publish.error) && (
+        <ErrorBox error={create.error || attachExisting.error || detachTest.error || publish.error} />
+      )}
+
+      {/* Tests currently inside this Series */}
       {list.isPending ? (
         <Spinner />
       ) : list.isError ? (
         <ErrorBox error={list.error} onRetry={() => list.refetch()} />
       ) : items.length === 0 ? (
-        <Empty>No tests in this Test Series yet. Create one above.</Empty>
+        <Empty>No tests in this Test Series yet. Create a new test or add an existing test above.</Empty>
       ) : (
         <div className="overflow-x-auto rounded-md border border-slate-200">
           <table className="w-full text-left text-sm">
@@ -133,6 +259,16 @@ export default function SeriesTestsPanel({ seriesId, series }) {
                           <Send className="size-3.5 text-primary-600" />
                         </Button>
                       )}
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        title="Remove from Series (keep test)"
+                        disabled={detachTest.isPending}
+                        onClick={() => detachTest.mutate(t.id)}
+                        aria-label="Remove from Series"
+                      >
+                        <Unlink className="size-3.5 text-amber-600" />
+                      </Button>
                       {t.status !== 'ARCHIVED' && (
                         <Button size="icon" variant="ghost" title="Archive" onClick={() => archive.mutate(t.id)} aria-label="Archive">
                           <Archive className="size-3.5 text-slate-500" />

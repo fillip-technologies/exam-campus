@@ -21,7 +21,10 @@ const special = {
     { to: '/admin/evaluations', label: 'Manual evaluations' },
     { to: '/admin/reports', label: 'CBT reports & alerts' },
   ],
-  System: [{ to: '/admin/audit', label: 'Audit log', role: 'ADMIN' }],
+  System: [
+    { to: '/admin/payment-settings', label: 'Payment gateway (Razorpay)', role: 'SUPER_ADMIN' },
+    { to: '/admin/audit', label: 'Audit log', role: 'ADMIN' },
+  ],
 }
 const GROUPS = ['Site', 'Home page', 'Catalog', 'Content', 'Students', 'System']
 
